@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppShell } from "../../components/app-shell";
 import { CompanyHeader } from "../../components/company-header";
 import { companyMetadata } from "../../components/company-metadata";
+import { LinkTabs } from "../../components/link-tabs";
 import { StockNav } from "../../components/stock-nav";
 import { normalizeTicker } from "@/lib/fmp";
 import {
@@ -71,18 +72,15 @@ export default async function FilingsPage({ searchParams }: FilingsPageProps) {
       <StockNav symbol={symbol} active="filings" />
 
       <div className="statement-toolbar">
-        <nav className="statement-tabs filing-types" aria-label="Filing type">
-          {FILING_TYPES.map((item) => (
-            <Link
-              key={item.id}
-              href={href(symbol, item.id)}
-              className={item.id === type ? "statement-tab-active" : ""}
-              aria-current={item.id === type ? "page" : undefined}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <LinkTabs
+          ariaLabel="Filing type"
+          className="filing-types"
+          items={FILING_TYPES.map((item) => ({
+            href: href(symbol, item.id),
+            label: item.label,
+            active: item.id === type,
+          }))}
+        />
       </div>
 
       {!result.ok ? (

@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { AppShell } from "../../components/app-shell";
 import { CompanyHeader } from "../../components/company-header";
 import { companyMetadata } from "../../components/company-metadata";
+import { LinkTabs } from "../../components/link-tabs";
 import { StockNav } from "../../components/stock-nav";
 import { FinancialCharts } from "../financial-charts";
 import { StatementChart } from "./statement-chart";
@@ -196,30 +196,22 @@ export default async function FinancialsPage({ searchParams }: FinancialsPagePro
       <StockNav symbol={symbol} active="financials" />
 
       <div className="statement-toolbar">
-        <nav className="statement-tabs" aria-label="Financial statements">
-          {VIEWS.map((item) => (
-            <Link
-              key={item.id}
-              href={financialsHref(symbol, item.id, period)}
-              className={item.id === view ? "statement-tab-active" : ""}
-              aria-current={item.id === view ? "page" : undefined}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <nav className="statement-tabs" aria-label="Reporting period">
-          {(["annual", "quarterly"] as const).map((option) => (
-            <Link
-              key={option}
-              href={financialsHref(symbol, view, option)}
-              className={option === period ? "statement-tab-active" : ""}
-              aria-current={option === period ? "page" : undefined}
-            >
-              {option === "annual" ? "Annual" : "Quarterly"}
-            </Link>
-          ))}
-        </nav>
+        <LinkTabs
+          ariaLabel="Financial statements"
+          items={VIEWS.map((item) => ({
+            href: financialsHref(symbol, item.id, period),
+            label: item.label,
+            active: item.id === view,
+          }))}
+        />
+        <LinkTabs
+          ariaLabel="Reporting period"
+          items={(["annual", "quarterly"] as const).map((option) => ({
+            href: financialsHref(symbol, view, option),
+            label: option === "annual" ? "Annual" : "Quarterly",
+            active: option === period,
+          }))}
+        />
       </div>
 
       {!primary.ok ? (

@@ -2684,29 +2684,7 @@ input:focus-visible {
 }
 
 .news-categories {
-  display: flex;
   margin-bottom: 12px;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--border);
-}
-
-.news-categories a {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  padding: 8px 16px;
-  color: var(--accent);
-  font-size: 16px;
-  line-height: 24px;
-}
-
-.news-categories a:hover,
-.news-categories a:focus-visible,
-.news-categories .news-category-active {
-  background: var(--selected);
-  color: var(--selected-foreground);
-  font-weight: 600;
 }
 
 .news-card h2 {
@@ -2820,29 +2798,7 @@ input:focus-visible {
 /* Stock overview and company tabs */
 
 .stock-nav {
-  display: flex;
   margin: 0 0 16px;
-  overflow-x: auto;
-  border-bottom: 2px solid var(--title-rule);
-}
-
-.stock-nav a {
-  min-height: 42px;
-  display: inline-flex;
-  align-items: center;
-  flex: 0 0 auto;
-  padding: 8px 20px;
-  color: var(--accent);
-  font-size: 16px;
-  line-height: 24px;
-}
-
-.stock-nav a:hover,
-.stock-nav a:focus-visible,
-.stock-nav .stock-nav-active {
-  background: var(--selected);
-  color: var(--selected-foreground);
-  font-weight: 600;
 }
 
 .quote-header {
@@ -3029,9 +2985,6 @@ input:focus-visible {
     font-size: 19px;
   }
 
-  .stock-nav a {
-    padding: 8px 14px;
-  }
 }
 
 /* Financial statements */
@@ -3055,17 +3008,24 @@ input:focus-visible {
 
 .statement-tabs {
   display: flex;
+  align-items: center;
+  gap: 8px;
   max-width: 100%;
   overflow-x: auto;
 }
 
 .statement-tabs a {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex: 0 0 auto;
-  padding: 6px 16px;
+  padding: 6px 12px;
   border-radius: var(--radius);
   color: var(--accent);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 24px;
+  white-space: nowrap;
 }
 
 .statement-tabs a:hover,
@@ -6335,6 +6295,20 @@ a.earnings-round:focus-visible {
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
   margin-bottom: 16px;
+}
+
+.events-loading {
+  min-height: 96px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--title-rule);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 15px;
 }
 
 .events-next-card,

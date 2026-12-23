@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AppShell } from "../../components/app-shell";
 import { CompanyHeader } from "../../components/company-header";
 import { companyMetadata } from "../../components/company-metadata";
+import { LinkTabs } from "../../components/link-tabs";
 import { StockNav } from "../../components/stock-nav";
 import { InsiderChart } from "./insider-chart";
 import { finnhubFailureMessage } from "@/lib/finnhub";
@@ -175,19 +176,15 @@ async function InsiderBody({ symbol, view }: { symbol: string; view: View }) {
       <section className="insider-section" aria-labelledby="insider-trades-heading">
         <div className="insider-trades-heading">
           <h2 id="insider-trades-heading">Transactions</h2>
-          <nav className="statement-tabs" aria-label="Transactions to show">
-            {VIEWS.map((item) => (
-              <Link
-                key={item.id}
-                href={`/stock/insiders?${new URLSearchParams({ symbol, ...(item.id === "all" ? { view: "all" } : {}) })}`}
-                className={item.id === view ? "statement-tab-active" : ""}
-                aria-current={item.id === view ? "page" : undefined}
-                scroll={false}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+          <LinkTabs
+            ariaLabel="Transactions to show"
+            items={VIEWS.map((item) => ({
+              href: `/stock/insiders?${new URLSearchParams({ symbol, ...(item.id === "all" ? { view: "all" } : {}) })}`,
+              label: item.label,
+              active: item.id === view,
+              scroll: false,
+            }))}
+          />
         </div>
         {rows.length === 0 ? (
           <p className="insider-empty">No buys or sales in the market in the last year; switch to All transactions for awards, exercises and gifts.</p>

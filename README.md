@@ -6,74 +6,98 @@ StockPilot is a free US stock research app with AI built in. Look up any US comp
 - **Value it:** four valuation tools, with assumptions you can change and save.
 - **Follow the market:** market maps, market valuation (P/E and CAPE against history), the VIX, events, and earnings and dividend calendars.
 - **Track your own:** favorites, a portfolio and notifications.
-- **AI (Google Gemini):** a chat that looks up live data, summaries of earnings calls and filings, reviews of financial statements, suggested valuation assumptions, reviews of your holdings and a paper portfolio it manages itself.
+- **AI:** Gemini-powered chat, earnings-call and filing summaries, financial-statement reviews, valuation autofill and a shared paper portfolio; separate opt-in TradingAgents reviews for a signed-in user's holdings.
 
-The AI only works from the data the app gives it, and nothing here is investment advice. Data comes from the free plans of Financial Modeling Prep, SEC EDGAR, Finnhub, Tiingo, Alpha Vantage, FRED, Cboe, FINVIZ, Robert Shiller's dataset and Siblis Research, with euro rates from Frankfurter.
-
-## Configure FMP
-
-FMP authenticates requests with an API key. No separate API secret is needed for these endpoints.
-
-1. Copy `.env.example` to `.env.local` (or `.env`) in the project root.
-2. Set `FMP_API_KEY` to the key from your FMP account.
-3. Set `GEMINI_API_KEY` to your Gemini API key to enable AI analysis and the AI chat. `GOOGLE_GENERATIVE_AI_API_KEY` is also accepted if you already use that name. Optionally set `GEMINI_MODEL` to override the default model.
-4. Set `FINNHUB_API_KEY` to your [Finnhub](https://finnhub.io) API key to enable the News page. The Finnhub secret is not needed.
-5. Optionally set `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `AUTH_TRUST_HOST=true` to enable **Sign in with Google**; see [`docs/auth.md`](./docs/auth.md) for creating the Google OAuth client.
-6. Optionally set `ALPHAVANTAGE_API_KEY` to an [Alpha Vantage](https://www.alphavantage.co) key to enable earnings call **Transcripts**; see [`docs/transcripts.md`](./docs/transcripts.md).
-7. Optionally set `TIINGO_API_KEY` to a free [Tiingo](https://www.tiingo.com) key, so price charts and the price signals work for companies FMP's free plan doesn't cover, and when it hits its daily limit, and the Portfolio gets its chart, splits and dividends; see [`docs/data-fallbacks.md`](./docs/data-fallbacks.md).
-8. Optionally set `DATABASE_URL` to a Postgres database (Neon, Supabase or any other) and run `npm run db:setup` to enable **Favorites**, **Saved projections**, the **Portfolio** and **Market valuation** (filled by `npm run market-valuation:update`); see [`docs/favorites.md`](./docs/favorites.md) and [`docs/portfolio.md`](./docs/portfolio.md).
-9. Notifications about favorites (upcoming earnings, earnings call summaries, relevant news and SEC filing analyses) come to the bell in the top bar and the Notifications page with just the database; optionally set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_BOT_USERNAME` to send them to Telegram too. See [`docs/notifications.md`](./docs/notifications.md).
-10. Optionally set `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` to a free [Alpaca](https://alpaca.markets) paper trading account's keys for the **AI portfolio**; see [`docs/ai-portfolio.md`](./docs/ai-portfolio.md).
-11. Restart the Next.js development server after changing the environment file.
-
-All keys are read only by server code and are not exposed to the browser. Do not commit your environment file.
-
-To deploy the app, see [`docs/deploy.md`](./docs/deploy.md) (Vercel).
-
-FMP responses are cached (24 hours for statements, 6 hours for prices) to stay within your plan's daily request limit. See [`docs/fmp-data.md`](./docs/fmp-data.md). When FMP's plan doesn't cover a company, or its daily limit is reached, statements come from SEC filings and the quote from Finnhub instead; see [`docs/data-fallbacks.md`](./docs/data-fallbacks.md).
+The chat and in-app Gemini features use data fetched by StockPilot. TradingAgents reviews also fetch market and news data from their configured sources. Nothing here is investment advice. StockPilot uses provider free tiers and public data from Financial Modeling Prep, SEC EDGAR, Finnhub, Tiingo, Alpha Vantage, FRED, Cboe, FINVIZ, Robert Shiller's dataset, Siblis Research and official calendars, with euro rates from Frankfurter. See [`docs/data-sources.md`](./docs/data-sources.md) for details.
 
 ## Run locally
 
+Use Node.js 22 and npm. Copy the example environment file, add the provider keys for the features you want, then start the app:
+
 ```bash
 npm install
+cp .env.example .env.local
+# Edit .env.local and add the keys for the features you want to use.
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) for the home page, which links to every tool, and type a company name or ticker, such as `Nvidia` or `NVDA`, in its search or the top bar's; pick a suggestion or press Enter for the best match. The search runs in the browser over a bundled list of about 5,900 US stocks, so it makes no API requests; refresh the list with `npm run symbols:update` (see [`docs/stock-overview.md`](./docs/stock-overview.md#search)). Each company has eight tabs: **Overview** at `/stock?symbol=AAPL` (quote, key statistics, chart and profile), **Financials** at `/stock/financials?symbol=AAPL`, **Forecast** at `/stock/forecast?symbol=AAPL` (analysts' price targets, ratings, revenue and EPS estimates, earnings surprises and rating changes), **News**, **Transcripts** at `/stock/transcripts?symbol=AAPL` (earnings calls, speaker by speaker), **Filings** at `/stock/filings?symbol=AAPL` (SEC reports, earnings releases and other filings), **Insiders** at `/stock/insiders?symbol=AAPL` (what executives and directors bought and sold, with their roles and 10b5-1 plans) and **Valuation**, whose sub-tabs are the four calculators below.
+Open [http://localhost:3000](http://localhost:3000). Without a provider key, the app still starts, but pages that depend on that provider show missing-data states. Restart the dev server after changing `.env.local`.
 
-FMP data access depends on the endpoints and history included in your subscription. When FMP can't return the statements, the page says why: rate limit, invalid key, plan restriction or another provider error.
+## Configure services
 
-Each company's **Valuation** tab (after Insiders) holds four calculators, as sub-tabs. **Intrinsic Value** at `/valuation/intrinsic-value?symbol=AAPL` estimates intrinsic value with DCF, dividend, earnings, revenue, residual income and Graham models; it picks the models that suit the type of company, fills assumptions from the filings and analysts' estimates (or with AI), and explains each input and result. Its **Detailed DCF** (`?model=dcf`) projects ten years of free cash flow, with growth fading towards the terminal rate, from reported or smoothed cash flow with stock-based pay counted as a cost, and a terminal value by perpetual growth or an exit multiple; it shows each year, the checks on the terminal value, free cash flow history and a sensitivity grid. **Jeremy's Projection** at `/valuation/jeremy-projection` follows Jeremy Lefebvre's (1000xStocks) sheet: bull, base and bear cases from this year's analyst consensus, with revenue and net income growth and a P/E range, best for growth stocks. **Plumas Projection** at `/valuation/plumas-projection` projects revenue, margins, EPS, the share price and the yearly return five years past the last report, in three or five scenarios, with a Simple mode and an Advanced one (costs, interest, buybacks and a low, mid and high P/E), next to analysts' estimates, best for mature, dividend, cyclical and loss-making companies. Both pages say which of the two suits the company. **Parkev DCF** at `/valuation/parkev-dcf` follows Parkev Tatevosian's discounted cash flow sheet: ten years of free cash flow from the last report (grown at a short-term and a transition rate, or typed estimates), a terminal value and his WACC, down to a value per share, with his beta scenarios; it gives the same figures as his sheets.
+| Variable(s) | Used for |
+| --- | --- |
+| `FMP_API_KEY` | Primary stock fundamentals, valuation inputs and dividend data. Coverage and request limits depend on the FMP plan. |
+| `FINNHUB_API_KEY` | Market and company news, earnings data, analyst ratings and selected quote fallbacks. |
+| `GEMINI_API_KEY` or `GOOGLE_GENERATIVE_AI_API_KEY` | AI chat, financial reviews, transcript summaries, valuation autofill, event news scans, notification digests and the AI portfolio. `GEMINI_MODEL` optionally selects a model. |
+| `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Google sign-in. Set `AUTH_TRUST_HOST=true` for local or self-hosted use; see [`docs/auth.md`](./docs/auth.md). |
+| `DATABASE_URL` | Postgres storage for favorites, portfolios, saved projections, notifications, transcripts and market valuation. Run `npm run db:setup` after setting it. |
+| `TIINGO_API_KEY`, `ALPHAVANTAGE_API_KEY` | Adjusted daily prices and portfolio history; earnings call transcripts, respectively. |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME` | Optional Telegram delivery for notifications. |
+| `ALPACA_API_KEY`, `ALPACA_SECRET_KEY` | The shared AI portfolio's Alpaca paper account. Order placement stays off unless `AI_PORTFOLIO_TRADING_ENABLED=true`. |
+| `AGENTS_GOOGLE_API_KEY` | Separate Gemini project key for the optional TradingAgents portfolio reviews. |
+| `FRED_API_KEY`, `SEC_USER_AGENT`, `APP_URL` | Optional macro data, SEC contact identity and links in notifications. |
 
-The **Market maps** page at `/maps` embeds the FINVIZ one-day heat maps of the S&P 500, the Nasdaq 100 and the largest cryptocurrencies.
+The keys are read by server code and are not sent to the browser. Environment files are ignored by Git; do not commit your local file. For deployment and GitHub Actions configuration, see [`docs/deploy.md`](./docs/deploy.md).
 
-The **Earnings** page at `/earnings` shows which companies report each day of the week, with analysts' estimates and, once results are out, the actual figures and surprises.
+FMP is the primary stock-data provider. Finnhub, SEC EDGAR and Tiingo supply selected fallbacks when FMP coverage or limits apply. See [`docs/data-sources.md`](./docs/data-sources.md) and [`docs/data-fallbacks.md`](./docs/data-fallbacks.md) for provider behavior and caching.
 
-The **Dividends** page at `/dividends` shows a month of dividends on their ex-dividend or payment date, with the amount, yield and key dates. On the free FMP plan it covers about 25 large US companies, from about four weeks ago onward.
+## Pages
 
-The **Recommendations** page at `/recommendations` screens the largest US companies for stocks well below the analysts' consensus target, rated Buy by at least 75% of analysts and below their 12-week average, with the 200-day average, RSI and the ratings trend beside them.
+### Company research
 
-The **Compare** page at `/compare?symbols=CELH,MNST,KO` puts up to five stocks side by side: P/E, expected EPS and revenue growth and margins, next to the range many established companies trade at.
+`/stock` shows stock leaderboards. Searching for a company opens its Overview; the company tabs share the same `symbol` query parameter:
 
-The **Portfolio** page at `/portfolio` tracks what you own and have made, from the buys and sales you record or from Trading 212 and Trade Republic statements (PDFs, previewed before anything is saved, with every trade, dividend and interest payment): value, today's change, the profit with its parts, dividends, weights by industry and a chart of your return against the S&P 500, with splits and dividends from Tiingo. It's shown in dollars or euros, converted at the ECB's rate for each day. It needs Google sign-in and a Postgres database.
+| Tab | Route | Includes |
+| --- | --- | --- |
+| Overview | `/stock?symbol=AAPL` | Quote, key figures, price history and company profile |
+| Financials | `/stock/financials?symbol=AAPL` | Statements, ratios, charts and optional AI reviews |
+| Forecast | `/stock/forecast?symbol=AAPL` | Price targets, ratings, estimates, earnings surprises and rating changes |
+| News | `/news?symbol=AAPL` | Recent company headlines |
+| Transcripts | `/stock/transcripts?symbol=AAPL` | Earnings calls and optional AI summaries |
+| Filings | `/stock/filings?symbol=AAPL` | SEC reports, earnings releases and other filings |
+| Insiders | `/stock/insiders?symbol=AAPL` | Insider transactions, roles and 10b5-1 plan information |
+| Valuation | See the tools below | Four valuation tools, available as company tabs |
 
-The Portfolio's **AI reviews**, once turned on, have TradingAgents (a team of AI agents: market and news analysts, a bull and a bear researcher, a trader, a risk team and a portfolio manager) review one or two of your holdings a day against your actual shares and average cost, and rate each Buy, Overweight, Hold, Underweight or Sell with a plan, a price target and the full report. Holdings gets an AI review column and the latest ratings are listed with what changed; `npm run portfolio:review -- --user <id> --ticker NVDA` reviews one holding now. It needs Python and a Gemini key of its own (`AGENTS_GOOGLE_API_KEY`); see [`docs/portfolio-reviews.md`](./docs/portfolio-reviews.md).
+### Valuation tools
 
-The **AI portfolio** page at `/ai-portfolio` follows a paper-money portfolio that Gemini rebalances every week from StockPilot's data: once a week, as soon as the market is open, it reviews the holdings and the Recommendations screen's best candidates, with their analysts' targets and ratings, price trend and headlines, and proposes target weights with a reason for each move. StockPilot checks them against fixed rules (10 to 20 positions, at most 10% in one stock, at least 5% in cash, at most 30% sold in a week) and places the orders on an Alpaca paper trading account, sales first. The page shows the value, the return against the S&P 500, the positions and each week's moves with their reasons; the same account can be managed from Claude through Alpaca's MCP server. Orders go through only when `AI_PORTFOLIO_TRADING_ENABLED` is `true`; until then each week's moves are recorded, unplaced.
+| Tool | Route | Summary |
+| --- | --- | --- |
+| Intrinsic Value | `/valuation/intrinsic-value?symbol=AAPL` | Several valuation models selected for the company; Detailed DCF is available at `/valuation/intrinsic-value?symbol=AAPL&model=dcf#detailed-dcf`. |
+| Jeremy's Projection | `/valuation/jeremy-projection?symbol=AAPL` | Bull, base and bear price projections. |
+| Plumas Projection | `/valuation/plumas-projection?symbol=AAPL` | Editable five-year projections with three or five scenarios. |
+| Parkev DCF | `/valuation/parkev-dcf?symbol=AAPL` | Ten-year discounted cash flow model. |
 
-The **Favorites** page at `/favorites` lists the companies you've starred from their overview, with the latest price and links to each tool. It needs Google sign-in and a Postgres database.
+### Markets
 
-Each valuation tool can **save** a projection under a name and a note, to open later on any device; **Saved projections** at `/valuation/saved` lists them all with the value then, the price now and the gap, sortable by date or gap. It needs Google sign-in and a Postgres database; see [`docs/valuation.md`](./docs/valuation.md#saved-projections).
+| Page | Route | Summary |
+| --- | --- | --- |
+| Market maps | `/maps` | FINVIZ maps for the S&P 500, Nasdaq 100 and cryptocurrencies. |
+| Market valuation | `/market-valuation` | S&P 500 and Nasdaq-100 valuation history, indicators and AI summary; requires Postgres data populated by `npm run market-valuation:update`. |
+| Fear gauge | `/vix` | VIX reading, historical comparisons and daily chart. |
+| Events | `/events` | Market calendar. Open **Events** under **Markets** in the sidebar or visit the route directly. |
+| News | `/news` | Market, deals, forex and crypto headlines. |
+| Earnings | `/earnings` | Weekly reports, estimates, results and surprises. |
+| Dividends | `/dividends` | Monthly ex-dividend or payment-date calendar. |
 
-The **Market valuation** page at `/market-valuation` shows whether the S&P 500 and the Nasdaq-100 are cheap or expensive against their own history: today's P/E and where it ranks since 1871, CAPE, the earnings yield against the 10-year Treasury, the dividend yield and the Buffett indicator, with an AI summary. It reads Robert Shiller's dataset, Siblis Research's free data and FRED, stored daily by `npm run market-valuation:update`.
+### Workspace and account
 
-The **Fear gauge** page at `/vix` shows the VIX as a fear and greed gauge, compares it with a week, month and year ago, and charts its history, from FMP and Cboe's free daily history.
+| Page | Route | Summary |
+| --- | --- | --- |
+| Home | `/` | Entry point with cards linking to the main research and market pages. |
+| Compare | `/compare?symbols=AAPL,MSFT` | Compare up to five companies. |
+| Recommendations | `/recommendations` | Screen large US stocks using analyst targets, ratings and price signals. |
+| Portfolio | `/portfolio` | Record trades or preview and import Trading 212 and Trade Republic PDF statements; requires Google sign-in and Postgres. |
+| Portfolio review | `/portfolio/review?symbol=NVDA` | Optional TradingAgents report on a holding; see [`docs/portfolio-reviews.md`](./docs/portfolio-reviews.md). |
+| AI portfolio | `/ai-portfolio` | Read-only view of one shared paper portfolio managed by Gemini and Alpaca. |
+| Favorites | `/favorites` | Saved companies and their latest prices; requires Google sign-in and Postgres. |
+| Saved projections | `/valuation/saved` | Saved valuation inputs and results; requires Google sign-in and Postgres. |
+| Notifications | `/notifications` | Notification history and alert settings; delivery jobs and data-provider keys are configured separately. |
+| Data sources | `/settings` | Provider status, linked from the account menu. |
 
-The **Events** page at `/events` is a timeline of what can move US markets: Fed decisions and their outcomes, the CPI, jobs, PCE and GDP reports, US elections and deadlines, and elections in major economies, from the Fed, FRED, BLS, BEA, Census and Wikipedia. On request, AI adds summits, trade and funding deadlines it finds in the news.
+Favorites, portfolios, saved projections and notifications use the signed-in Google account. Notifications can also be sent to Telegram when configured. Portfolio AI reviews are opt-in and use TradingAgents; see [`docs/portfolio-reviews.md`](./docs/portfolio-reviews.md). The shared AI portfolio only places paper orders when its trading switch is enabled.
 
-The **News** page at `/news` shows global market, deal, forex and crypto headlines from Finnhub; `/news?symbol=AAPL` shows the company's headlines from the last 14 days.
-
-The **AI chat** is the round spark button at the bottom right of every page. Ask about any US stock, the market or your portfolio in plain language; Gemini looks the figures up in StockPilot's data (quotes, statements, forecasts, news, filings, insider trades, earnings calls, the calendars and, when you're signed in, your portfolio and favorites), and each answer links to the pages it read. On a company's pages, a question that names no company is about that one.
+When Gemini is configured, the floating AI chat can answer questions using the data loaded by StockPilot and links back to the pages it used. It is not investment advice. Intraday price charts and a dedicated dividend-history page are not included.
 
 ## Documentation
 
@@ -113,16 +137,17 @@ The **AI chat** is the round spark button at the bottom right of every page. Ask
 ## Check the project
 
 ```bash
-npm test           # Vitest unit tests (FMP client, Finnhub news, valuation models, AI actions)
-npm run typecheck  # TypeScript
-npm run lint       # ESLint
-npm run build      # production build
+npm run lint
+npm run typecheck
+npm test
+python -m unittest discover agents
+npm run build
 ```
 
-Tests live next to the code as `*.test.ts` and mock `fetch`, so they never call FMP or Gemini.
+GitHub Actions runs lint, type checking, Vitest and the Python unit tests for pull requests and pushes to `develop` and `main`. Vercel also builds pull request previews.
 
 ## Design system
 
-See [`DESIGN.md`](./DESIGN.md) for the project tokens and component rules. The sidebar groups the pages into Workspace (Home, Stocks, Compare, Recommendations, Portfolio, AI portfolio, Favorites, Saved projections) and Markets, and can collapse to an icon rail; the valuation calculators are a company's Valuation tab. The light/dark theme switch is in the top bar; it follows the system preference until a choice is saved.
+See [`DESIGN.md`](./DESIGN.md) for the project tokens and component rules. The sidebar groups the pages into Workspace and Markets and can collapse to an icon rail. The light/dark theme switch is in the top bar; it follows the system preference until a choice is saved.
 
-On the Financials page, the spark button beside each section title asks Gemini to explain that section's figures in plain language; the spark button at the bottom right of every page opens the AI chat. Intraday prices and a dedicated dividend history are not included yet.
+On Financials, a spark button beside each section title asks Gemini to explain that section's figures in plain language. Intraday prices and a dedicated dividend-history page are not included.
