@@ -322,6 +322,22 @@ export function electionEvents(elections: NationalElection[]): MarketEvent[] {
 export const PAST_DAYS = 45;
 // Elections and other dates set by law, years ahead.
 const POLITICAL_YEARS = 4;
+// Every calendar is optional, so one unresponsive provider must not keep the whole page behind its loading UI.
+export const EVENT_SOURCE_TIMEOUT_MS = 8_000;
+
+async function loadSource<T>(load: () => Promise<T | null>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(load).catch(() => null),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), EVENT_SOURCE_TIMEOUT_MS);
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 
 function minutesOfDay(time: string | null): number {
   const match = time ? /^(\d{1,2}):(\d{2}) ([AP])M$/.exec(time) : null;
@@ -368,13 +384,13 @@ export async function getMarketEvents(now = new Date()): Promise<MarketEventsDat
   const today = easternToday(now);
   const year = Number(today.slice(0, 4));
   const [meetings, target, bls, bea, census, electionsNow, electionsNext] = await Promise.all([
-    getFomcMeetings(),
-    getFedTarget(),
-    getCalendarFeed(SOURCE_URLS.bls),
-    getCalendarFeed(SOURCE_URLS.bea),
-    getCensusReleases(year),
-    getNationalElections(year),
-    getNationalElections(year + 1),
+    loadSource(getFomcMeetings),
+    loadSource(getFedTarget),
+    loadSource(() => getCalendarFeed(SOURCE_URLS.bls)),
+    loadSource(() => getCalendarFeed(SOURCE_URLS.bea)),
+    loadSource(() => getCensusReleases(year)),
+    loadSource(() => getNationalElections(year)),
+    loadSource(() => getNationalElections(year + 1)),
   ]);
 
   const from = addDays(today, -PAST_DAYS);
