@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AppShell } from "../components/app-shell";
+import { LinkTabs } from "../components/link-tabs";
 import { FinvizMarketMap } from "./finviz-market-map";
 
 export const metadata: Metadata = {
@@ -35,18 +35,15 @@ export default async function MapsPage({ searchParams }: MapsPageProps) {
         <span className="access-badge">{index.label.toUpperCase()} · 1 DAY</span>
       </section>
 
-      <nav className="statement-tabs market-map-tabs" aria-label="Market index">
-        {INDEXES.map((item) => (
-          <Link
-            key={item.id}
-            href={item.id === "sp500" ? "/maps" : `/maps?index=${item.id}`}
-            className={item.id === index.id ? "statement-tab-active" : ""}
-            aria-current={item.id === index.id ? "page" : undefined}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        ariaLabel="Market index"
+        className="market-map-tabs"
+        items={INDEXES.map((item) => ({
+          href: item.id === "sp500" ? "/maps" : `/maps?index=${item.id}`,
+          label: item.label,
+          active: item.id === index.id,
+        }))}
+      />
 
       <aside className="market-map-limit" aria-label="FINVIZ free plan limit">
         <span className="market-map-limit-mark" aria-hidden="true">i</span>
