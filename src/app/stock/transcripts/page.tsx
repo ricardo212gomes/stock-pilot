@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { AppShell } from "../../components/app-shell";
 import { CompanyHeader } from "../../components/company-header";
 import { companyMetadata } from "../../components/company-metadata";
+import { LinkTabs } from "../../components/link-tabs";
 import { StockNav } from "../../components/stock-nav";
 import { normalizeTicker } from "@/lib/fmp";
 import { listedName } from "@/lib/listed-companies";
@@ -120,19 +120,17 @@ export default async function TranscriptsPage({ searchParams }: TranscriptsPageP
       <StockNav symbol={symbol} active="transcripts" />
 
       <div className="statement-toolbar">
-        <nav className="statement-tabs transcript-quarters" aria-label="Fiscal quarter">
-          {(quarters.includes(quarter) ? quarters : [quarter, ...quarters]).map((item) => (
-            <Link
-              key={item}
-              href={`/stock/transcripts?symbol=${encodeURIComponent(symbol)}&quarter=${item}`}
-              className={item === quarter ? "statement-tab-active" : known.get(item) === false ? "transcript-quarter-missing" : ""}
-              aria-current={item === quarter ? "page" : undefined}
-              title={known.get(item) === false ? "Alpha Vantage doesn't have this call" : undefined}
-            >
-              {quarterLabel(item)}
-            </Link>
-          ))}
-        </nav>
+        <LinkTabs
+          ariaLabel="Fiscal quarter"
+          className="transcript-quarters"
+          items={(quarters.includes(quarter) ? quarters : [quarter, ...quarters]).map((item) => ({
+            href: `/stock/transcripts?symbol=${encodeURIComponent(symbol)}&quarter=${item}`,
+            label: quarterLabel(item),
+            active: item === quarter,
+            className: item !== quarter && known.get(item) === false ? "transcript-quarter-missing" : undefined,
+            title: known.get(item) === false ? "Alpha Vantage doesn't have this call" : undefined,
+          }))}
+        />
       </div>
 
       <section className="company-heading">

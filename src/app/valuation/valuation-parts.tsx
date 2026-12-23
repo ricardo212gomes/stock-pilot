@@ -3,6 +3,7 @@ import Link from "next/link";
 import { normalizeTicker } from "@/lib/fmp";
 import { providerFailureMessage } from "@/lib/fmp-messages";
 import { getHeaderQuote } from "@/lib/stock-overview";
+import { LinkTabs } from "../components/link-tabs";
 import { PROJECTION_GUIDE, type ProjectionFit } from "@/lib/projection-fit";
 import { STOCK_TYPES, type Classification } from "@/lib/valuation/classify";
 import { CompanyHeader } from "../components/company-header";
@@ -26,18 +27,14 @@ export async function ValuationHeader({ symbol, tool, children }: { symbol: stri
       <CompanyHeader symbol={symbol} quote={quote} />
       <StockNav symbol={symbol} active="valuation" />
       <div className="statement-toolbar">
-        <nav className="statement-tabs" aria-label="Valuation tools">
-          {VALUATION_TOOLS.map((item) => (
-            <Link
-              key={item.id}
-              href={`${item.path}?symbol=${encodeURIComponent(symbol)}`}
-              className={item.id === tool ? "statement-tab-active" : ""}
-              aria-current={item.id === tool ? "page" : undefined}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <LinkTabs
+          ariaLabel="Valuation tools"
+          items={VALUATION_TOOLS.map((item) => ({
+            href: `${item.path}?symbol=${encodeURIComponent(symbol)}`,
+            label: item.label,
+            active: item.id === tool,
+          }))}
+        />
       </div>
       <p className="valuation-tool-intro">{children}</p>
     </>

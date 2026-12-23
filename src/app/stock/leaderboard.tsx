@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkTabs } from "../components/link-tabs";
 import { providerFailureMessage } from "@/lib/fmp-messages";
 import { LEADERBOARDS, getLeaderboard, type LeaderboardId } from "@/lib/leaderboard";
 
@@ -29,18 +30,15 @@ export async function Leaderboard({ list }: { list: LeaderboardId }) {
 
   return (
     <>
-      <nav className="statement-tabs leaderboard-tabs" aria-label="Leaderboards">
-        {LEADERBOARDS.map((item) => (
-          <Link
-            key={item.id}
-            href={item.id === "largest" ? "/stock" : `/stock?list=${item.id}`}
-            className={item.id === list ? "statement-tab-active" : ""}
-            aria-current={item.id === list ? "page" : undefined}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        ariaLabel="Leaderboards"
+        className="leaderboard-tabs"
+        items={LEADERBOARDS.map((item) => ({
+          href: item.id === "largest" ? "/stock" : `/stock?list=${item.id}`,
+          label: item.label,
+          active: item.id === list,
+        }))}
+      />
 
       {!result.ok ? (
         <section className="empty-state" role="status">

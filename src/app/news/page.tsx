@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { AppShell } from "../components/app-shell";
 import { CompanyHeader } from "../components/company-header";
 import { companyMetadata } from "../components/company-metadata";
+import { LinkTabs } from "../components/link-tabs";
 import { StockNav } from "../components/stock-nav";
 import { normalizeTicker } from "@/lib/fmp";
 import {
@@ -158,18 +159,15 @@ async function MarketNews({ category, page }: { category: NewsCategory; page: nu
 
   return (
     <>
-      <nav className="news-categories" aria-label="News categories">
-        {NEWS_CATEGORIES.map((option) => (
-          <Link
-            key={option.id}
-            href={option.id === "general" ? "/news" : `/news?category=${option.id}`}
-            className={option.id === category ? "news-category-active" : ""}
-            aria-current={option.id === category ? "page" : undefined}
-          >
-            {option.label}
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        ariaLabel="News categories"
+        className="news-categories"
+        items={NEWS_CATEGORIES.map((option) => ({
+          href: option.id === "general" ? "/news" : `/news?category=${option.id}`,
+          label: option.label,
+          active: option.id === category,
+        }))}
+      />
       {result.ok ? (
         <NewsList
           items={result.items}

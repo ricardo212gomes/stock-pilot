@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "../components/app-shell";
+import { LinkTabs } from "../components/link-tabs";
 import { NotificationIcon } from "../components/notification-icon";
 import { NotificationMessage } from "../components/notification-message";
 import { currentUserId, isAuthConfigured, signIn } from "@/auth";
@@ -189,10 +190,13 @@ async function NotificationsBody({ params }: { params: Awaited<Params> }) {
   return (
     <>
       <div className="statement-toolbar">
-        <nav className="statement-tabs" aria-label="Notifications">
-          <Link href="/notifications" className={tab === "history" ? "statement-tab-active" : ""} aria-current={tab === "history" ? "page" : undefined}>History</Link>
-          <Link href="/notifications?tab=settings" className={tab === "settings" ? "statement-tab-active" : ""} aria-current={tab === "settings" ? "page" : undefined}>Settings</Link>
-        </nav>
+        <LinkTabs
+          ariaLabel="Notifications"
+          items={[
+            { href: "/notifications", label: "History", active: tab === "history" },
+            { href: "/notifications?tab=settings", label: "Settings", active: tab === "settings" },
+          ]}
+        />
       </div>
       {body}
     </>

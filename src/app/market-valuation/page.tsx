@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { AppShell } from "../components/app-shell";
+import { LinkTabs } from "../components/link-tabs";
 import { PercentileBar } from "./percentile-bar";
 import { ValuationChart, type ChartMetric } from "./valuation-chart";
 import { isDatabaseConfigured } from "@/lib/db";
@@ -79,18 +79,15 @@ export default async function MarketValuationPage({ searchParams }: PageProps) {
         </div>
       </section>
 
-      <nav className="statement-tabs market-map-tabs" aria-label="Market index">
-        {INDEXES.map((item) => (
-          <Link
-            key={item.id}
-            href={item.id === "sp500" ? "/market-valuation" : `/market-valuation?index=${item.id}`}
-            className={item.id === index.id ? "statement-tab-active" : undefined}
-            aria-current={item.id === index.id ? "page" : undefined}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      <LinkTabs
+        ariaLabel="Market index"
+        className="market-map-tabs"
+        items={INDEXES.map((item) => ({
+          href: item.id === "sp500" ? "/market-valuation" : `/market-valuation?index=${item.id}`,
+          label: item.label,
+          active: item.id === index.id,
+        }))}
+      />
 
       {!loaded.ok ? (
         <EmptyState reason={loaded.reason} />
