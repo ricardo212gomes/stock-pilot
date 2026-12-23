@@ -323,7 +323,7 @@ export const PAST_DAYS = 45;
 // Elections and other dates set by law, years ahead.
 const POLITICAL_YEARS = 4;
 // Every calendar is optional, so one unresponsive provider must not keep the whole page behind its loading UI.
-export const EVENT_SOURCE_TIMEOUT_MS = 8_000;
+export const EVENT_SOURCE_TIMEOUT_MS = 3_000;
 
 async function loadSource<T>(load: () => Promise<T | null>): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
